@@ -45,6 +45,9 @@ Run C# analyzer diagnostics without modifying files:
 dotnet format .\EtgGameplayDashboard.sln analyzers --severity info --verify-no-changes --no-restore
 ```
 
+For the complete AI-assisted analyzer, formatting, baseline, and refactoring workflow,
+see [Static Analysis Workflow](../reference/static-analysis-workflow.md).
+
 Apply C# whitespace formatting:
 
 ```powershell

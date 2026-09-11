@@ -251,6 +251,13 @@ In the `Room` submenu:
 
 ### Breach Shop Pickup Display Resolution
 
+The nearby pickup information body uses a custom IMGUI line layout rather than relying
+on GUIStyle.wordWrap alone. CJK text can break between characters, English text
+prefers word boundaries, closing punctuation stays with the preceding text, and
+English names inside Chinese parentheses are kept together when they fit the panel.
+If a protected phrase is wider than the panel, the layout falls back to a narrower
+character-level break so it does not overflow.
+
 The nearby pickup information overlay has a generic `MetaShopController` compatibility path and a `BaseShopController` path for the three Breach NPC shops. The paths must remain distinct because they expose live shop stock through different controller structures.
 
 #### Meta-shop compatibility path

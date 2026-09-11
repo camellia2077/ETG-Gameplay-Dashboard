@@ -97,6 +97,7 @@ I am planning a maintainability refactoring:
 
 - [Start Here](./getting-started/start-here.md)
 - [Development Setup](./getting-started/development-setup.md)
+- [Static Analysis Workflow](./reference/static-analysis-workflow.md)
 - [System Overview](./architecture/system-overview.md)
 - [Refactoring Guidelines](./architecture/refactoring-guidelines.md)
 - [Runtime Hotspots](./architecture/runtime-hotspots.md)

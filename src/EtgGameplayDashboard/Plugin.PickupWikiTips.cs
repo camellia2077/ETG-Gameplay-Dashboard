@@ -18,6 +18,7 @@ namespace EtgGameplayDashboard
             "备注：",
             "趣味冷知识："
         };
+        private static readonly char[] PickupInfoLineBreakCharacters = new[] { '\n' };
 
         private const float PickupWikiTipReferenceScreenWidth = 1920f;
         private const float PickupWikiTipReferenceScreenHeight = 1080f;
@@ -66,6 +67,7 @@ namespace EtgGameplayDashboard
                 GUIStyle labelStyle,
                 GUIStyle labelOutlineStyle,
                 GUIStyle textStyle,
+                string renderedText,
                 float labelHeight,
                 float textHeight)
             {
@@ -73,6 +75,7 @@ namespace EtgGameplayDashboard
                 LabelStyle = labelStyle;
                 LabelOutlineStyle = labelOutlineStyle;
                 TextStyle = textStyle;
+                RenderedText = renderedText ?? string.Empty;
                 LabelHeight = labelHeight;
                 TextHeight = textHeight;
             }
@@ -81,6 +84,7 @@ namespace EtgGameplayDashboard
             public GUIStyle LabelStyle { get; private set; }
             public GUIStyle LabelOutlineStyle { get; private set; }
             public GUIStyle TextStyle { get; private set; }
+            public string RenderedText { get; private set; }
             public float LabelHeight { get; private set; }
             public float TextHeight { get; private set; }
         }
@@ -420,20 +424,258 @@ namespace EtgGameplayDashboard
                 GUIStyle textStyle = CreatePickupInfoTextBlockStyle(
                     block.FontSize,
                     PickupWikiTipBodyColor,
-                    true,
+                    false,
                     FontStyle.Normal);
-                float textHeight = textStyle.CalcHeight(new GUIContent(block.Text), layoutWidth);
+                string renderedText = WrapPickupInfoText(block.Text, textStyle, layoutWidth);
+                float textHeight = textStyle.CalcHeight(new GUIContent(renderedText), layoutWidth);
                 height += textHeight;
                 layouts.Add(new PickupInfoTextBlockLayout(
                     block,
                     labelStyle,
                     labelOutlineStyle,
                     textStyle,
+                    renderedText,
                     labelHeight,
                     textHeight));
             }
 
             return new PickupInfoBodyLayout(layouts.ToArray(), layoutWidth, Mathf.Max(1f, height));
+        }
+
+        private static string WrapPickupInfoText(string text, GUIStyle style, float maxWidth)
+        {
+            if (string.IsNullOrEmpty(text) || style == null || maxWidth <= 0f)
+            {
+                return text ?? string.Empty;
+            }
+
+            string normalized = text.Replace("\r\n", "\n").Replace('\r', '\n');
+            string[] sourceLines = normalized.Split(PickupInfoLineBreakCharacters);
+            StringBuilder wrapped = new StringBuilder(normalized.Length + 16);
+            for (int i = 0; i < sourceLines.Length; i++)
+            {
+                if (i > 0)
+                {
+                    wrapped.Append('\n');
+                }
+
+                AppendWrappedPickupInfoLine(wrapped, sourceLines[i], style, maxWidth);
+            }
+
+            return wrapped.ToString();
+        }
+
+        private static void AppendWrappedPickupInfoLine(
+            StringBuilder output,
+            string sourceLine,
+            GUIStyle style,
+            float maxWidth)
+        {
+            if (string.IsNullOrEmpty(sourceLine))
+            {
+                return;
+            }
+
+            List<string> units = TokenizePickupInfoLine(sourceLine);
+            StringBuilder currentLine = new StringBuilder();
+            bool pendingSpace = false;
+            for (int i = 0; i < units.Count; i++)
+            {
+                string unit = units[i];
+                if (string.IsNullOrEmpty(unit))
+                {
+                    continue;
+                }
+
+                if (IsPickupInfoWhitespace(unit))
+                {
+                    pendingSpace = true;
+                    continue;
+                }
+
+                string separator = pendingSpace &&
+                    currentLine.Length > 0 &&
+                    !IsPickupInfoClosingPunctuation(unit)
+                    ? " "
+                    : string.Empty;
+                string candidate = currentLine.ToString() + separator + unit;
+                if (FitsPickupInfoLine(candidate, style, maxWidth))
+                {
+                    currentLine.Append(separator);
+                    currentLine.Append(unit);
+                }
+                else if (currentLine.Length > 0 && IsPickupInfoClosingPunctuation(unit))
+                {
+                    // Keep closing punctuation with the preceding text. It is better to
+                    // exceed the line by a punctuation glyph than to leave it at the start
+                    // of the next line.
+                    currentLine.Append(unit);
+                }
+                else
+                {
+                    if (currentLine.Length > 0)
+                    {
+                        CommitPickupInfoLine(output, currentLine);
+                        output.Append('\n');
+                    }
+
+                    AppendPickupInfoUnitWithFallback(output, currentLine, unit, style, maxWidth);
+                }
+
+                pendingSpace = false;
+            }
+
+            CommitPickupInfoLine(output, currentLine);
+        }
+
+        private static List<string> TokenizePickupInfoLine(string sourceLine)
+        {
+            List<string> units = new List<string>();
+            int index = 0;
+            while (index < sourceLine.Length)
+            {
+                char current = sourceLine[index];
+                if (char.IsWhiteSpace(current))
+                {
+                    int whitespaceStart = index;
+                    while (index < sourceLine.Length && char.IsWhiteSpace(sourceLine[index]))
+                    {
+                        index++;
+                    }
+
+                    units.Add(sourceLine.Substring(whitespaceStart, index - whitespaceStart));
+                    continue;
+                }
+
+                char closingParenthesis;
+                if (TryGetPickupInfoParenthesis(current, out closingParenthesis))
+                {
+                    int closingIndex = sourceLine.IndexOf(closingParenthesis, index + 1);
+                    if (closingIndex > index)
+                    {
+                        // Chinese item names conventionally keep the English name inside
+                        // parentheses. Treat that whole span as one layout unit.
+                        units.Add(sourceLine.Substring(index, closingIndex - index + 1));
+                        index = closingIndex + 1;
+                        continue;
+                    }
+                }
+
+                if (IsPickupInfoLatinRunChar(current))
+                {
+                    int wordStart = index;
+                    index++;
+                    while (index < sourceLine.Length && IsPickupInfoLatinRunChar(sourceLine[index]))
+                    {
+                        index++;
+                    }
+
+                    units.Add(sourceLine.Substring(wordStart, index - wordStart));
+                    continue;
+                }
+
+                // CJK characters and punctuation are kept as individual units so CJK
+                // text can break naturally without forcing English words to split.
+                units.Add(current.ToString());
+                index++;
+            }
+
+            return units;
+        }
+
+        private static void AppendPickupInfoUnitWithFallback(
+            StringBuilder output,
+            StringBuilder currentLine,
+            string unit,
+            GUIStyle style,
+            float maxWidth)
+        {
+            if (FitsPickupInfoLine(unit, style, maxWidth))
+            {
+                currentLine.Append(unit);
+                return;
+            }
+
+            // A protected phrase should normally fit in the panel. If it does not,
+            // degrade to character-level wrapping instead of allowing it to overflow.
+            for (int i = 0; i < unit.Length; i++)
+            {
+                char current = unit[i];
+                if (char.IsWhiteSpace(current) && currentLine.Length == 0)
+                {
+                    continue;
+                }
+
+                string candidate = currentLine.ToString() + current;
+                if (currentLine.Length > 0 && !FitsPickupInfoLine(candidate, style, maxWidth))
+                {
+                    CommitPickupInfoLine(output, currentLine);
+                    output.Append('\n');
+                }
+
+                currentLine.Append(current);
+            }
+        }
+
+        private static void CommitPickupInfoLine(StringBuilder output, StringBuilder line)
+        {
+            if (line.Length == 0)
+            {
+                return;
+            }
+
+            output.Append(line.ToString().TrimEnd());
+            line.Length = 0;
+        }
+
+        private static bool FitsPickupInfoLine(string text, GUIStyle style, float maxWidth)
+        {
+            return style.CalcSize(new GUIContent(text)).x <= maxWidth + 0.1f;
+        }
+
+        private static bool TryGetPickupInfoParenthesis(char value, out char closingParenthesis)
+        {
+            if (value == '(')
+            {
+                closingParenthesis = ')';
+                return true;
+            }
+
+            if (value == '（')
+            {
+                closingParenthesis = '）';
+                return true;
+            }
+
+            closingParenthesis = '\0';
+            return false;
+        }
+
+        private static bool IsPickupInfoLatinRunChar(char value)
+        {
+            return value < 128 &&
+                ((value >= 'A' && value <= 'Z') ||
+                 (value >= 'a' && value <= 'z') ||
+                 (value >= '0' && value <= '9') ||
+                 value == '-' ||
+                 value == '_' ||
+                 value == '/' ||
+                 value == '.');
+        }
+
+        private static bool IsPickupInfoWhitespace(string value)
+        {
+            return !string.IsNullOrEmpty(value) && char.IsWhiteSpace(value[0]);
+        }
+
+        private static bool IsPickupInfoClosingPunctuation(string value)
+        {
+            if (string.IsNullOrEmpty(value) || value.Length != 1)
+            {
+                return false;
+            }
+
+            return ",.!?;:，。！？；：、）》」』】)]}%".IndexOf(value[0]) >= 0;
         }
 
         private static void DrawPickupInfoBodyLayout(Vector2 localPosition, PickupInfoBodyLayout bodyLayout)
@@ -463,7 +705,7 @@ namespace EtgGameplayDashboard
 
                 GUI.Label(
                     new Rect(localPosition.x, top, bodyLayout.Width, blockLayout.TextHeight),
-                    block.Text,
+                    blockLayout.RenderedText,
                     blockLayout.TextStyle);
                 top += blockLayout.TextHeight;
             }

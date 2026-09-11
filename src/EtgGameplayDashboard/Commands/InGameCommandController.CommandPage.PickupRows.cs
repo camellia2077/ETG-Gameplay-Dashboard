@@ -77,7 +77,7 @@ namespace EtgGameplayDashboard
                 100f,
                 _pickupPrimaryTextStyle.CalcSize(new GUIContent(row.Label)).x + 10f);
             Rect iconRect = new Rect(rowRect.x + rowPadding, rowRect.y + ((rowRect.height - iconSize) * 0.5f), iconSize, iconSize);
-                DrawPickupActionIcon(iconRect, row.SpriteName, row.PickupId);
+            DrawPickupActionIcon(iconRect, row.SpriteName, row.PickupId);
 
             GUI.Label(
                 new Rect(iconRect.xMax + 10f, rowRect.y + 5f, labelWidth, rowRect.height - 10f),
