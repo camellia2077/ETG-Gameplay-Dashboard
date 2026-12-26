@@ -162,6 +162,7 @@ The Start Items editor opens on a preset preview list:
 
 - clicking a preset row or `Open` selects that preset and opens its detail page
 - clicking `Select` only selects that preset; it does not open the detail page
+- clicking `Generate` grants that preset's fixed gun, active, passive, and resource pickups to the current target player, and grants one randomly chosen item from each enabled random pool
 - preset rows show total, specific, and random rule counts
 - `Add Item` / `添加物品`
   Available on the preset detail page. Opens the pickup browser in Start Items add mode. In this mode, clicking a row or `Add` writes the selected pickup to the active preset instead of granting it to the current run.

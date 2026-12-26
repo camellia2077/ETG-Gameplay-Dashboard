@@ -783,6 +783,8 @@ namespace EtgGameplayDashboard
 
         private string GetLanguageButtonLabel()
         {
+            // Keep this label synchronized with the current language setting.
+            // It describes the language currently in use, never the next toggle target.
             string language = GetConfiguredLanguage();
             if (string.Equals(language, "zh-CN", System.StringComparison.OrdinalIgnoreCase))
             {

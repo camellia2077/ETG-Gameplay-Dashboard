@@ -8,6 +8,7 @@ namespace EtgGameplayDashboard
     internal sealed class PlayerFlightToggleService
     {
         private const string FlightOverrideKey = "EtgGameplayDashboard.Flight";
+        private const string DodgeRollOverrideKey = "EtgGameplayDashboard.FlightDodgeRoll";
         private const string CleanupOverrideKey = "EtgGameplayDashboard.FlightCleanup";
 
         private readonly HashSet<PlayerController> _enabledPlayers = new HashSet<PlayerController>();
@@ -38,7 +39,7 @@ namespace EtgGameplayDashboard
                 return GrantCommandExecutionResult.Localized(true, "result.flight.disable.success");
             }
 
-            player.SetIsFlying(true, FlightOverrideKey, true, false);
+            EnableFlight(player);
             _enabledPlayers.Add(player);
             _persistedState.Set(true);
             return GrantCommandExecutionResult.Localized(true, "result.flight.enable.success");
@@ -53,7 +54,7 @@ namespace EtgGameplayDashboard
 
             if (IsEnabledFor(player))
             {
-                player.SetIsFlying(true, FlightOverrideKey, true, false);
+                EnableFlight(player);
             }
         }
 
@@ -76,6 +77,7 @@ namespace EtgGameplayDashboard
             }
 
             flying.RemoveOverride(FlightOverrideKey);
+            player.AdditionalCanDodgeRollWhileFlying.RemoveOverride(DodgeRollOverrideKey);
             if (!IsPlayerUsable(player) || player.IsFlying)
             {
                 return;
@@ -85,6 +87,12 @@ namespace EtgGameplayDashboard
             // player grounded. The temporary override is removed immediately afterward.
             player.SetIsFlying(false, CleanupOverrideKey, true, false);
             flying.RemoveOverride(CleanupOverrideKey);
+        }
+
+        private static void EnableFlight(PlayerController player)
+        {
+            player.SetIsFlying(true, FlightOverrideKey, true, false);
+            player.AdditionalCanDodgeRollWhileFlying.SetOverride(DodgeRollOverrideKey, true, null);
         }
 
         private static bool IsPlayerUsable(PlayerController player)

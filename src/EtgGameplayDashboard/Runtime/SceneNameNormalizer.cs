@@ -23,6 +23,12 @@ namespace EtgGameplayDashboard
                 return "proper";
             }
 
+            // Rat Den uses the ss_ scene prefix instead of the tt_ prefix used by other floors.
+            if (string.Equals(normalizedSceneName, "ss_resourcefulrat", StringComparison.OrdinalIgnoreCase))
+            {
+                return "resourcefulrat";
+            }
+
             if (normalizedSceneName.StartsWith(RuntimeScenePrefix, StringComparison.Ordinal))
             {
                 return normalizedSceneName.Substring(RuntimeScenePrefix.Length);

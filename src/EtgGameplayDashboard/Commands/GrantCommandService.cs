@@ -70,7 +70,7 @@ namespace EtgGameplayDashboard
                 : CreateRandomGrantFailureResult(resolveResult.PickupLabel, outcome);
         }
 
-        public GrantCommandExecutionResult ExecuteCatalogEntry(PlayerController player, EtgPickupCatalogEntry entry)
+        public GrantCommandExecutionResult GrantCatalogPickup(PlayerController player, EtgPickupCatalogEntry entry)
         {
             if ((object)player == null)
             {

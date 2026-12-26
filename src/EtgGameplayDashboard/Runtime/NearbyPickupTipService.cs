@@ -40,6 +40,10 @@ namespace EtgGameplayDashboard
 
         public string CurrentDisplayName { get; private set; }
 
+        public bool IsCurrentTipShopItem { get; private set; }
+
+        public int CurrentShopPrice { get; private set; }
+
         public void Update(PlayerController player, bool isOverlayEnabled)
         {
             ClearDestroyedVisibleSourceIfNeeded();
@@ -108,7 +112,7 @@ namespace EtgGameplayDashboard
                 ", ResolvedPickupId=" + (displayedPickup != null ? displayedPickup.PickupObjectId.ToString() : "<null>") +
                 ", ResolvedLabel=" + Quote(displayedPickup != null ? GetPickupLabelForGameLanguage(displayedPickup) : string.Empty) +
                 ".");
-            ShowTip(shopItem, displayedPickup, "shop_item");
+            ShowTip(shopItem, displayedPickup, "shop_item", shopItem.ModifiedPrice);
         }
 
         public void HandleShopItemExitedRange(ShopItemController shopItem)
@@ -161,7 +165,7 @@ namespace EtgGameplayDashboard
             return _gameplayRegistry.Count > 0;
         }
 
-        private void ShowTip(Object rangeSource, PickupObject pickup, string source)
+        private void ShowTip(Object rangeSource, PickupObject pickup, string source, int shopPrice = -1)
         {
             if (rangeSource == null || pickup == null)
             {
@@ -172,6 +176,8 @@ namespace EtgGameplayDashboard
             HasVisibleTip = true;
             CurrentPickupId = pickup.PickupObjectId;
             CurrentDisplayName = GetPickupLabelForGameLanguage(pickup);
+            IsCurrentTipShopItem = shopPrice >= 0;
+            CurrentShopPrice = IsCurrentTipShopItem ? shopPrice : 0;
             PickupGameplayEntry gameplayEntry;
             bool hasGameplayEntry = _gameplayRegistry.TryGetEntry(CurrentPickupId, out gameplayEntry);
             LogInfo(
@@ -213,6 +219,8 @@ namespace EtgGameplayDashboard
             HasVisibleTip = false;
             CurrentPickupId = 0;
             CurrentDisplayName = string.Empty;
+            IsCurrentTipShopItem = false;
+            CurrentShopPrice = 0;
             _currentRangeSource = null;
         }
 

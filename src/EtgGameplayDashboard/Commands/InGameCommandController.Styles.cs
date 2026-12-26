@@ -97,6 +97,7 @@ namespace EtgGameplayDashboard
             _titleStyle.normal.textColor = PrimaryTextColor;
             _titleStyle.fontSize = 18;
             _titleStyle.fontStyle = FontStyle.Bold;
+            _titleStyle.clipping = TextClipping.Overflow;
 
             _hintStyle = new GUIStyle(GUI.skin.label);
             _hintStyle.normal.textColor = SecondaryTextColor;

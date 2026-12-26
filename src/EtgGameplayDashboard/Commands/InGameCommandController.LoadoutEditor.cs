@@ -90,13 +90,13 @@ namespace EtgGameplayDashboard
                 _hintStyle);
 
             const float presetActionButtonWidth = 92f;
+            const float grantTargetButtonWidth = 160f;
             Rect newPresetButtonRect = new Rect(panelRect.x + 14f, panelRect.y + 66f, presetActionButtonWidth, 28f);
             Rect duplicatePresetButtonRect = new Rect(newPresetButtonRect.xMax + ButtonGap, newPresetButtonRect.y, presetActionButtonWidth, 28f);
             Rect deletePresetButtonRect = new Rect(duplicatePresetButtonRect.xMax + ButtonGap, newPresetButtonRect.y, presetActionButtonWidth, 28f);
-            const float fillCurrentPresetButtonWidth = 124f;
-            Rect fillCurrentPresetButtonRect = new Rect(deletePresetButtonRect.xMax + ButtonGap, newPresetButtonRect.y, fillCurrentPresetButtonWidth, 28f);
             const float randomPresetButtonWidth = 124f;
-            Rect randomPresetButtonRect = new Rect(fillCurrentPresetButtonRect.xMax + ButtonGap, newPresetButtonRect.y, randomPresetButtonWidth, 28f);
+            Rect randomPresetButtonRect = new Rect(deletePresetButtonRect.xMax + ButtonGap, newPresetButtonRect.y, randomPresetButtonWidth, 28f);
+            Rect grantTargetButtonRect = new Rect(randomPresetButtonRect.xMax + ButtonGap, newPresetButtonRect.y, grantTargetButtonWidth, 28f);
             if (DrawLoadoutButton(newPresetButtonRect, GuiText.Get("gui.loadout_editor.button.new_preset"), "loadout.preset_list.new", _buttonStyle))
             {
                 ExecuteLoadoutEditorCreatePreset(logger);
@@ -112,11 +112,6 @@ namespace EtgGameplayDashboard
                 ExecuteLoadoutEditorDeletePreset(logger);
             }
 
-            if (DrawLoadoutButton(fillCurrentPresetButtonRect, GuiText.Get("gui.loadout_editor.button.fill_current_preset"), "loadout.preset_list.fill", _buttonStyle))
-            {
-                ExecuteLoadoutEditorFillCurrentPreset(player, logger);
-            }
-
             if (DrawLoadoutButton(
                 randomPresetButtonRect,
                 GetLoadoutPresetRandomButtonLabel(),
@@ -126,11 +121,23 @@ namespace EtgGameplayDashboard
                 ExecuteToggleLoadoutPresetRandom(logger);
             }
 
-            Rect iconToggleRowRect = new Rect(panelRect.x + 14f, panelRect.y + 102f, panelRect.width - 28f, 28f);
+            if (DrawLoadoutButton(
+                grantTargetButtonRect,
+                GuiText.Get("gui.loadout_editor.grant_target", GetLoadoutGrantTargetLabel()),
+                "loadout.preset_list.grant_target",
+                _buttonStyle))
+            {
+                _loadoutGrantTarget = _loadoutGrantTarget == CharacterSwitchTarget.PrimaryPlayer
+                    ? CharacterSwitchTarget.SecondaryPlayer
+                    : _loadoutGrantTarget == CharacterSwitchTarget.SecondaryPlayer
+                        ? CharacterSwitchTarget.BothPlayers
+                        : CharacterSwitchTarget.PrimaryPlayer;
+            }
+
             const float iconToggleButtonWidth = 180f;
             bool areIconsEnabled = IsStartItemsPresetIconsEnabled();
             if (DrawLoadoutButton(
-                new Rect(iconToggleRowRect.xMax - iconToggleButtonWidth, iconToggleRowRect.y, iconToggleButtonWidth, iconToggleRowRect.height),
+                new Rect(grantTargetButtonRect.xMax + ButtonGap, grantTargetButtonRect.y, iconToggleButtonWidth, grantTargetButtonRect.height),
                 GetStartItemsPresetIconsButtonLabel(areIconsEnabled),
                 "loadout.preset_list.icons",
                 areIconsEnabled ? _enabledButtonStyle : _disabledToggleButtonStyle))
@@ -362,13 +369,15 @@ namespace EtgGameplayDashboard
             GUIStyle rowStyle = isActive ? _activePresetRowStyle : _pickupRowStyle;
             GUI.Box(rowRect, GUIContent.none, rowStyle);
 
-            const float selectWidth = 82f;
-            const float openWidth = 82f;
+            const float selectWidth = 70f;
+            const float openWidth = 70f;
+            const float generateWidth = 76f;
             const float presetActionHeight = 32f;
             const float cardContentPadding = 10f;
             Rect openButtonRect = new Rect(rowRect.x + rowRect.width - openWidth - cardContentPadding, rowRect.y + cardContentPadding, openWidth, presetActionHeight);
             Rect selectButtonRect = new Rect(openButtonRect.x - ButtonGap - selectWidth, openButtonRect.y, selectWidth, openButtonRect.height);
-            Rect rowButtonRect = new Rect(rowRect.x, rowRect.y, selectButtonRect.x - rowRect.x - ButtonGap, rowRect.height);
+            Rect generateButtonRect = new Rect(selectButtonRect.x - ButtonGap - generateWidth, openButtonRect.y, generateWidth, openButtonRect.height);
+            Rect rowButtonRect = new Rect(rowRect.x, rowRect.y, generateButtonRect.x - rowRect.x - ButtonGap, rowRect.height);
             if (GUI.Button(rowButtonRect, GUIContent.none, _pickupRowButtonStyle))
             {
                 OpenLoadoutPresetDetail(entry, logger);
@@ -416,6 +425,11 @@ namespace EtgGameplayDashboard
                 {
                     ExecuteLoadoutEditorSelectPreset(entry.Id, logger);
                 }
+            }
+
+            if (DrawLoadoutButton(generateButtonRect, GuiText.Get("gui.loadout_editor.button.generate_preset"), GetLoadoutPresetGenerateControlId(entry), _buttonStyle) && entry != null)
+            {
+                ExecuteLoadoutPresetGenerate(entry, logger);
             }
 
             if (DrawLoadoutButton(openButtonRect, GuiText.Get("gui.loadout_editor.button.open_preset"), GetLoadoutPresetOpenControlId(entry), _buttonStyle))
@@ -827,6 +841,56 @@ namespace EtgGameplayDashboard
             LogLoadoutEditorResult(result, logger);
         }
 
+        private void ExecuteLoadoutPresetGenerate(LoadoutPresetEditorEntry entry, ManualLogSource logger)
+        {
+            GameManager gameManager = GameManager.Instance;
+            PlayerController primaryPlayer = (object)gameManager != null ? gameManager.PrimaryPlayer : null;
+            PlayerController secondaryPlayer = (object)gameManager != null ? gameManager.SecondaryPlayer : null;
+            GrantCommandExecutionResult result;
+            if (_startItemPresetGrantService == null)
+            {
+                result = GrantCommandExecutionResult.Localized(false, "result.loadout_editor.generate_unavailable");
+            }
+            else if (_loadoutGrantTarget == CharacterSwitchTarget.BothPlayers)
+            {
+                GrantCommandExecutionResult primaryResult = _startItemPresetGrantService.Generate(primaryPlayer, entry);
+                GrantCommandExecutionResult secondaryResult = _startItemPresetGrantService.Generate(secondaryPlayer, entry);
+                bool succeeded = primaryResult.Succeeded && secondaryResult.Succeeded;
+                result = new GrantCommandExecutionResult(
+                    succeeded,
+                    GuiText.Get("result.loadout_editor.generate_both", primaryResult.Message, secondaryResult.Message),
+                    primaryResult.LogMessage + " | " + secondaryResult.LogMessage);
+            }
+            else
+            {
+                PlayerController targetPlayer = _loadoutGrantTarget == CharacterSwitchTarget.SecondaryPlayer ? secondaryPlayer : primaryPlayer;
+                result = _startItemPresetGrantService.Generate(targetPlayer, entry);
+            }
+
+            ShowStatus(result.Message, !result.Succeeded);
+            if (logger != null)
+            {
+                if (result.Succeeded)
+                {
+                    logger.LogInfo(EtgGameplayDashboardLog.Command(result.LogMessage));
+                }
+                else
+                {
+                    logger.LogWarning(EtgGameplayDashboardLog.Command(result.LogMessage));
+                }
+            }
+        }
+
+        private string GetLoadoutGrantTargetLabel()
+        {
+            if (_loadoutGrantTarget == CharacterSwitchTarget.BothPlayers)
+            {
+                return GuiText.Get("gui.characters.target.both");
+            }
+
+            return _loadoutGrantTarget == CharacterSwitchTarget.SecondaryPlayer ? "P2" : "P1";
+        }
+
         private void OpenLoadoutPresetDetail(LoadoutPresetEditorEntry entry, ManualLogSource logger)
         {
             if (entry == null || _loadoutRuleEditorService == null)
@@ -1153,6 +1217,11 @@ namespace EtgGameplayDashboard
         {
             string entryId = entry != null ? entry.Id : string.Empty;
             return "loadout.preset.open." + entryId;
+        }
+
+        private static string GetLoadoutPresetGenerateControlId(LoadoutPresetEditorEntry entry)
+        {
+            return "loadout.preset.generate." + (entry != null ? entry.Id : string.Empty);
         }
 
         private static bool DoesLoadoutRuleEntryHaveEditAction(LoadoutRuleEditorEntry entry)

@@ -114,13 +114,15 @@ Supporting services:
 | `PlayerDebugCommandService.cs` | player debug operations |
 | `PlayerRuntimeOverrideServiceBase.cs` | shared skeleton for player runtime property override services |
 | `PlayerHealthOverrideService.cs` | runtime max-health override tracking and rollback restoration |
-| `RoomDebugCommandService.cs` | room-level debug operations such as spawning chests, Gunber Muncher (常规吃枪怪) / Evil Muncher (邪恶吃枪怪), map reveal, and teleporter-point promotion |
+| `RoomDebugCommandService.cs` | room-level debug operations such as spawning chests, Gunber Muncher (常规吃枪怪) / Evil Muncher (邪恶吃枪怪), map reveal, teleporter-point promotion, and shop goods refresh |
 | `RoomDebugCommandService.RoomReplay.cs` | room enemy rewind/respawn commands, room validation, player rewind toggles, and replay-specific result diagnostics |
 | `RoomDebugCommandService.Muncher.cs` | Gunber Muncher / Evil Muncher spawn queues, prefab and room-asset resolution, placement, registration, and diagnostics |
 | `RoomDebugCommandService.Npc.cs` | Persistent Breach NPC unlocks using the vanilla foyer-visibility flags |
 | `RoomDebugCommandService.BossSelection.cs` | Boss-room prototype enumeration, Boss-name resolution, Boss selection, and Boss-selection caching/diagnostics |
 | `RoomDebugCommandService.Map.cs` | floor map reveal, minimap teleporter activation, direct-teleport room promotion, and map diagnostics |
 | `RoomDebugCommandService.Helpers.cs` | shared room/object descriptions, scene and prototype resolution, result localization, and debug logging helpers |
+
+Shop refresh behavior is documented in [Shop Goods Refresh Strategy](../decisions/shop-refresh-strategy.md).
 | `RapidFireToggleService.cs` | rapid fire toggle |
 | `PlayerRuntimeStatOverrideService.cs` | persistent player Damage, Movement, Coolness, and Curse runtime overrides |
 | `ProjectileModifierService.cs` | persistent projectile size, speed, reload-speed, and accuracy overrides |

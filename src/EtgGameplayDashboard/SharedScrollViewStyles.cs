@@ -8,6 +8,8 @@ namespace EtgGameplayDashboard
     internal static class SharedScrollViewStyles
     {
         public const float ViewportScrollbarReserveWidth = 18f;
+        private const float ControllerScrollDeadZone = 0.35f;
+        private const float ControllerScrollSpeed = 520f;
 
         private static string _themeId = string.Empty;
 
@@ -20,6 +22,7 @@ namespace EtgGameplayDashboard
 
         public static Vector2 Begin(Rect position, Vector2 scrollPosition, Rect viewRect)
         {
+            scrollPosition = ApplyControllerVerticalScroll(position, scrollPosition, viewRect);
             EnsureStyles();
 
             GUISkin skin = GUI.skin;
@@ -58,6 +61,46 @@ namespace EtgGameplayDashboard
                 skin.horizontalScrollbarLeftButton = originalHorizontalScrollbarLeftButton;
                 skin.horizontalScrollbarRightButton = originalHorizontalScrollbarRightButton;
             }
+        }
+
+        private static Vector2 ApplyControllerVerticalScroll(Rect position, Vector2 scrollPosition, Rect viewRect)
+        {
+            if (viewRect.height <= position.height || Event.current == null || Event.current.type != EventType.Repaint)
+            {
+                return scrollPosition;
+            }
+
+            BraveInput braveInput = BraveInput.PrimaryPlayerInstance;
+            if ((object)braveInput == null)
+            {
+                braveInput = BraveInput.PlayerlessInstance;
+            }
+
+            InControl.InputDevice activeDevice =
+                (object)braveInput != null && braveInput.ActiveActions != null
+                    ? braveInput.ActiveActions.Device
+                    : null;
+            if (activeDevice == null || activeDevice.DeviceClass != InControl.InputDeviceClass.Controller || activeDevice.RightStickY == null)
+            {
+                return scrollPosition;
+            }
+
+            float vertical = activeDevice.RightStickY.Value;
+            float magnitude = Mathf.Abs(vertical);
+            if (magnitude <= ControllerScrollDeadZone)
+            {
+                return scrollPosition;
+            }
+
+            float normalizedMagnitude = (magnitude - ControllerScrollDeadZone) / (1f - ControllerScrollDeadZone);
+            float direction = vertical > 0f ? -1f : 1f;
+            float deltaTime = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            float maxScroll = Mathf.Max(0f, viewRect.height - position.height);
+            scrollPosition.y = Mathf.Clamp(
+                scrollPosition.y + (direction * normalizedMagnitude * ControllerScrollSpeed * deltaTime),
+                0f,
+                maxScroll);
+            return scrollPosition;
         }
 
         private static void EnsureStyles()

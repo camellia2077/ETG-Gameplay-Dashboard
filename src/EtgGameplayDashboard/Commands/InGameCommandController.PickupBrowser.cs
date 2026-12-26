@@ -61,25 +61,18 @@ namespace EtgGameplayDashboard
             const float pickupSearchClearButtonWidth = 72f;
 
             Rect backButtonRect = GetSecondaryPageBackButtonRect(panelRect);
-            Rect targetButtonRect = new Rect(backButtonRect.x - ButtonGap - ButtonWidth, panelRect.y + 12f, ButtonWidth, 30f);
             Rect shortcutConfigurationButtonRect = new Rect(
-                targetButtonRect.x - ButtonGap - 146f,
+                backButtonRect.x - ButtonGap - 146f,
                 panelRect.y + 12f,
                 146f,
                 30f);
-            GUIStyle targetButtonStyle = _characterSwitchTarget == CharacterSwitchTarget.SecondaryPlayer
-                ? _enabledButtonStyle
-                : _buttonStyle;
-            if (DrawPickupControllerButton(targetButtonRect, GetCharacterSwitchTargetButtonLabel(), "pickups.target", targetButtonStyle))
-            {
-                ToggleCharacterSwitchTarget(logger);
-            }
 
             if (_pickupBrowserMode == PickupBrowserMode.Grant &&
-                !_isPickupShortcutConfigurationMode &&
                 GUI.Button(
                     shortcutConfigurationButtonRect,
-                    GetPickupShortcutConfigurationButtonLabel(),
+                    _isPickupShortcutConfigurationMode
+                        ? GetPickupShortcutExitConfigurationButtonLabel()
+                        : GetPickupShortcutConfigurationButtonLabel(),
                     _isPickupShortcutConfigurationMode ? _enabledButtonStyle : _buttonStyle))
             {
                 TogglePickupShortcutConfigurationMode();
@@ -97,7 +90,7 @@ namespace EtgGameplayDashboard
                         panelRect.y + 12f,
                     (_pickupBrowserMode == PickupBrowserMode.Grant && !_isPickupShortcutConfigurationMode
                         ? shortcutConfigurationButtonRect.x
-                        : targetButtonRect.x) - panelRect.x - 24f,
+                        : backButtonRect.x) - panelRect.x - 24f,
                     24f),
                 GetPickupBrowserTitle(),
                 _titleStyle);
@@ -107,7 +100,7 @@ namespace EtgGameplayDashboard
                 _hintStyle);
             GUI.Label(
                 new Rect(panelRect.x + 14f, panelRect.y + 58f, panelRect.width - 28f, 20f),
-                GetPickupBrowserActionHint() + " " + GetPickupBrowserTargetHint(),
+                GetPickupBrowserActionHint() + (_pickupBrowserMode == PickupBrowserMode.Grant ? " " + GetPickupBrowserTargetHint() : string.Empty),
                 _hintStyle);
 
             GUI.SetNextControlName(PickupSearchControlName);
@@ -432,14 +425,7 @@ namespace EtgGameplayDashboard
 
         private string GetPickupBrowserTitle()
         {
-            if (_pickupBrowserMode == PickupBrowserMode.AddToStartItems)
-            {
-                return GuiText.Get("gui.pickups.title.add_start_items");
-            }
-
-            return _pickupBrowserMode == PickupBrowserMode.AddToRandomPool
-                ? GuiText.Get("gui.pickups.title.add_random_pool")
-                : GuiText.Get("gui.pickups.title");
+            return GuiText.Get("gui.pickups.title");
         }
 
         private string GetPickupBrowserActionHint()
@@ -642,12 +628,12 @@ namespace EtgGameplayDashboard
         {
             if (_pickupBrowserMode != PickupBrowserMode.Grant)
             {
-                return _commandService.ExecuteCatalogEntry(fallbackPlayer, entry.CatalogEntry);
+                return _commandService.GrantCatalogPickup(fallbackPlayer, entry.CatalogEntry);
             }
 
             if (_characterSwitchTarget != CharacterSwitchTarget.BothPlayers)
             {
-                return _commandService.ExecuteCatalogEntry(GetSelectedCommandTargetPlayer(), entry.CatalogEntry);
+                return _commandService.GrantCatalogPickup(GetSelectedCommandTargetPlayer(), entry.CatalogEntry);
             }
 
             GameManager gameManager = GameManager.Instance;
@@ -658,13 +644,13 @@ namespace EtgGameplayDashboard
                 return GrantCommandExecutionResult.Localized(false, "result.pickups.both_players_required");
             }
 
-            GrantCommandExecutionResult primaryResult = _commandService.ExecuteCatalogEntry(primaryPlayer, entry.CatalogEntry);
+            GrantCommandExecutionResult primaryResult = _commandService.GrantCatalogPickup(primaryPlayer, entry.CatalogEntry);
             if (!primaryResult.Succeeded)
             {
                 return primaryResult;
             }
 
-            GrantCommandExecutionResult secondaryResult = _commandService.ExecuteCatalogEntry(secondaryPlayer, entry.CatalogEntry);
+            GrantCommandExecutionResult secondaryResult = _commandService.GrantCatalogPickup(secondaryPlayer, entry.CatalogEntry);
             if (!secondaryResult.Succeeded)
             {
                 return secondaryResult;

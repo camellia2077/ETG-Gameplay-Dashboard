@@ -124,6 +124,34 @@ namespace EtgGameplayDashboard
             return entries.ToArray();
         }
 
+        public LoadoutRuleEditorEntry[] GetPresetPickupEntries(string presetId)
+        {
+            LoadoutRuleFileModel model = LoadEditableModel();
+            LoadoutRuleFilePresetModel preset = JsonLoadoutRuleFileProvider.GetPreset(model, presetId);
+            if (preset == null && string.Equals(StartItemsPresetNames.NormalizePresetId(presetId), StartItemsPresetNames.DefaultPresetId, StringComparison.OrdinalIgnoreCase))
+            {
+                preset = _ruleFileProvider.EnsureActivePreset(model);
+            }
+
+            if (preset == null)
+            {
+                return new LoadoutRuleEditorEntry[0];
+            }
+
+            LoadoutRuleFilePickupModel[] pickups = preset.Pickups ?? new LoadoutRuleFilePickupModel[0];
+            List<LoadoutRuleEditorEntry> entries = new List<LoadoutRuleEditorEntry>();
+            for (int i = 0; i < pickups.Length; i++)
+            {
+                string type = StartItemPickupCatalog.NormalizeType(pickups[i] != null ? pickups[i].Type : string.Empty);
+                if (!string.IsNullOrEmpty(type))
+                {
+                    entries.Add(new LoadoutRuleEditorEntry(i, StartItemPickupCatalog.GetDisplayName(type), string.Empty, null, false, type, StartItemPickupCatalog.GetDisplayCount(type, pickups[i].Count)));
+                }
+            }
+
+            return entries.ToArray();
+        }
+
         private Dictionary<int, EtgPickupCatalogEntry> BuildCatalogById()
         {
             Dictionary<int, EtgPickupCatalogEntry> catalogById = new Dictionary<int, EtgPickupCatalogEntry>();

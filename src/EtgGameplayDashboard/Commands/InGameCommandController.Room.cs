@@ -25,6 +25,7 @@ namespace EtgGameplayDashboard
             new ControllerFocusEntry("cmd.room.section.enemies", 2, 3),
             new ControllerFocusEntry("cmd.room.section.rewind", 2, 4),
             new ControllerFocusEntry("cmd.room.section.boss", 2, 5),
+            new ControllerFocusEntry("cmd.room.section.shop", 3, 0),
         };
 
         private static readonly ControllerFocusEntry[] RoomChestCommandPageFocusEntries =
@@ -49,6 +50,11 @@ namespace EtgGameplayDashboard
             new ControllerFocusEntry("cmd.room.unlock_cadence_ox", 3, 0),
             new ControllerFocusEntry("cmd.room.unlock_goopton", 3, 1),
             new ControllerFocusEntry("cmd.room.unlock_doug", 3, 2),
+        };
+
+        private static readonly ControllerFocusEntry[] RoomShopCommandPageFocusEntries =
+        {
+            new ControllerFocusEntry("cmd.room.shop.refresh", 3, 0),
         };
 
         private static readonly ControllerFocusEntry[] RoomRewindCommandPageFocusEntries =
@@ -89,14 +95,17 @@ namespace EtgGameplayDashboard
             Rect enemiesSectionRect = new Rect(npcSectionRect.xMax + 2f, contentRect.y, sectionButtonWidth, sectionButtonHeight);
             Rect rewindSectionRect = new Rect(enemiesSectionRect.xMax + 2f, contentRect.y, sectionButtonWidth, sectionButtonHeight);
             Rect bossSectionRect = new Rect(rewindSectionRect.xMax + 2f, contentRect.y, sectionButtonWidth, sectionButtonHeight);
+            Rect shopSectionRect = new Rect(contentRect.x, contentRect.y + sectionButtonHeight + 2f, sectionButtonWidth, sectionButtonHeight);
             DrawRoomSectionButton(chestSectionRect, "cmd.room.section.chest", RoomMenuSection.Chest, GetLocalizedFallback("gui.room.section.chest", "Chest", "宝箱"));
             DrawRoomSectionButton(neutralSectionRect, "cmd.room.section.neutral", RoomMenuSection.Neutral, GetLocalizedFallback("gui.room.section.neutral", "Neutral", "中立生物"));
             DrawRoomSectionButton(npcSectionRect, "cmd.room.section.npc", RoomMenuSection.Npc, GetLocalizedFallback("gui.room.section.npc", "NPC", "NPC"));
             DrawRoomSectionButton(enemiesSectionRect, "cmd.room.section.enemies", RoomMenuSection.Enemies, GetLocalizedFallback("gui.room.section.enemies", "Enemies", "怪物"));
             DrawRoomSectionButton(rewindSectionRect, "cmd.room.section.rewind", RoomMenuSection.Rewind, GetLocalizedFallback("gui.room.section.rewind", "Rewind", "回溯"));
             DrawRoomSectionButton(bossSectionRect, "cmd.room.section.boss", RoomMenuSection.Boss, GetLocalizedFallback("gui.room.section.boss", "Boss", "Boss"));
+            DrawRoomSectionButton(shopSectionRect, "cmd.room.section.shop", RoomMenuSection.Shop, GetLocalizedFallback("gui.room.section.shop", "Shop", "商店"));
 
-            Rect sectionContentRect = new Rect(contentRect.x, contentRect.y + sectionButtonHeight + 12f, contentRect.width, contentRect.height - sectionButtonHeight - 12f);
+            const float sectionRows = 2f;
+            Rect sectionContentRect = new Rect(contentRect.x, contentRect.y + sectionButtonHeight * sectionRows + 14f, contentRect.width, contentRect.height - sectionButtonHeight * sectionRows - 14f);
             switch (_roomMenuSection)
             {
                 case RoomMenuSection.Neutral:
@@ -117,11 +126,26 @@ namespace EtgGameplayDashboard
                 case RoomMenuSection.Boss:
                     DrawRoomBossSection(sectionContentRect, buttonWidth, controlHeight, player, logger);
                     return;
+                case RoomMenuSection.Shop:
+                    DrawRoomShopSection(sectionContentRect, buttonWidth, controlHeight, player, logger);
+                    return;
                 case RoomMenuSection.Chest:
                 default:
                     DrawRoomChestSection(sectionContentRect, buttonWidth, controlHeight, player, logger);
                     return;
             }
+        }
+
+        private void DrawRoomShopSection(Rect contentRect, float buttonWidth, float controlHeight, PlayerController player, ManualLogSource logger)
+        {
+            GUI.Label(new Rect(contentRect.x, contentRect.y, contentRect.width, 22f),
+                GetLocalizedFallback("gui.room.shop.description", "Refresh goods or restore shop state in the current room.", "刷新商品，或将当前房间的商店状态恢复到初始状态。"), _hintStyle);
+            if (DrawControllerButton(new Rect(contentRect.x, contentRect.y + 32f, buttonWidth * 2f + ButtonGap, controlHeight),
+                "cmd.room.shop.refresh", GetLocalizedFallback("gui.room.shop.refresh", "Refresh Shop Goods", "刷新商店商品"), _buttonStyle))
+            {
+                ShowRoomActionResult(RoomDebugCommandService.RefreshCurrentRoomShopGoods(player), logger);
+            }
+
         }
 
         private void DrawRoomRewindSection(Rect contentRect, float buttonWidth, float controlHeight, PlayerController player, ManualLogSource logger)
@@ -840,11 +864,24 @@ namespace EtgGameplayDashboard
                 return BuildCommandPageFocusEntries(sectionFocusEntries, BuildRoomBossCommandPageFocusEntries());
             }
 
+            if (_roomMenuSection == RoomMenuSection.Shop)
+            {
+                return BuildCommandPageFocusEntries(sectionFocusEntries, RoomShopCommandPageFocusEntries);
+            }
+
             return BuildCommandPageFocusEntries(sectionFocusEntries, RoomChestCommandPageFocusEntries);
         }
 
         private CommandPageActionBinding[] GetRoomCommandPageActionBindings(PlayerController player)
         {
+            if (_roomMenuSection == RoomMenuSection.Shop)
+            {
+                return new[]
+                {
+                    new CommandPageActionBinding("cmd.room.shop.refresh", delegate { ExecuteRefreshRoomShopGoods(player, null); }),
+                };
+            }
+
             if (_roomMenuSection == RoomMenuSection.Boss)
             {
                 List<CommandPageActionBinding> bossBindings = new List<CommandPageActionBinding>();
@@ -902,6 +939,11 @@ namespace EtgGameplayDashboard
                 new CommandPageActionBinding("cmd.room.unlock_goopton", delegate { ExecuteUnlockGoopton(null); }),
                 new CommandPageActionBinding("cmd.room.unlock_doug", delegate { ExecuteUnlockDoug(null); }),
             };
+        }
+
+        private void ExecuteRefreshRoomShopGoods(PlayerController player, ManualLogSource logger)
+        {
+            ShowRoomActionResult(RoomDebugCommandService.RefreshCurrentRoomShopGoods(player), logger);
         }
 
 

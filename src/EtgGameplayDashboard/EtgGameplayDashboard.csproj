@@ -169,6 +169,7 @@
     <Compile Include="Configuration\StartItemsPresetNames.cs" />
     <Compile Include="Commands\GrantCommandExecutionResult.cs" />
     <Compile Include="Commands\GrantCommandService.cs" />
+    <Compile Include="Commands\StartItemPresetGrantService.cs" />
     <Compile Include="Commands\GrantCommandService.Messages.cs" />
     <Compile Include="Commands\GrantCommandService.Resolve.cs" />
     <Compile Include="Commands\AmmonomiconFastOpenToggleService.cs" />
@@ -232,6 +233,7 @@
     <Compile Include="Commands\RoomDebugCommandService.Map.cs" />
     <Compile Include="Commands\RoomDebugCommandService.Helpers.cs" />
     <Compile Include="Commands\RoomDebugCommandService.Npc.cs" />
+    <Compile Include="Commands\RoomDebugCommandService.Shop.cs" />
     <Compile Include="Commands\LoadoutPresetEditorEntry.cs" />
     <Compile Include="Commands\LoadoutPresetEditorEntryBuilder.cs" />
     <Compile Include="Commands\LoadoutPresetDeck.cs" />

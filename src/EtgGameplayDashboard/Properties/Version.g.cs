@@ -3,14 +3,14 @@
 
 using System.Reflection;
 
-[assembly: AssemblyVersion("0.4.11")]
-[assembly: AssemblyFileVersion("0.4.11")]
-[assembly: AssemblyInformationalVersion("0.4.11")]
+[assembly: AssemblyVersion("0.4.12")]
+[assembly: AssemblyFileVersion("0.4.12")]
+[assembly: AssemblyInformationalVersion("0.4.12")]
 
 namespace EtgGameplayDashboard
 {
     internal static class BuildVersionInfo
     {
-        public const string Version = "0.4.11";
+        public const string Version = "0.4.12";
     }
 }

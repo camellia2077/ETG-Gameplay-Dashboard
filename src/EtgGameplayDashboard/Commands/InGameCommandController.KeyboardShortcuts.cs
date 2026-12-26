@@ -26,7 +26,7 @@ namespace EtgGameplayDashboard
 
         private static string GetPickupShortcutExitConfigurationButtonLabel()
         {
-            return GetLocalizedFallback("gui.pickups.button.exit_shortcuts", "Exit Editing", "退出编辑");
+            return GetLocalizedFallback("gui.pickups.button.exit_shortcuts", "Cancel Shortcut Setup", "取消设置快捷键");
         }
 
         private void TogglePickupShortcutConfigurationMode()
@@ -34,7 +34,9 @@ namespace EtgGameplayDashboard
             CancelPickupShortcutCapture();
             _isPickupShortcutConfigurationMode = !_isPickupShortcutConfigurationMode;
             ShowStatus(
-                GetLocalizedFallback("result.pickups.shortcut.mode_enabled", "Shortcut setup mode enabled.", "已进入快捷键设置模式。"),
+                _isPickupShortcutConfigurationMode
+                    ? GetLocalizedFallback("result.pickups.shortcut.mode_enabled", "Shortcut setup mode enabled.", "已进入快捷键设置模式。")
+                    : GetLocalizedFallback("result.pickups.shortcut.mode_disabled", "Shortcut setup mode canceled.", "已取消快捷键设置。"),
                 false);
         }
 
@@ -128,7 +130,7 @@ namespace EtgGameplayDashboard
                     return;
                 }
 
-                GrantCommandExecutionResult executionResult = _commandService.ExecuteCatalogEntry(
+                GrantCommandExecutionResult executionResult = _commandService.GrantCatalogPickup(
                     GetSelectedCommandTargetPlayer(),
                     pickupEntry);
                 ShowStatus(executionResult.Message, !executionResult.Succeeded);

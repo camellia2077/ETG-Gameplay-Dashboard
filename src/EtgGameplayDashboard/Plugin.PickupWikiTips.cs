@@ -19,6 +19,7 @@ namespace EtgGameplayDashboard
             "趣味冷知识："
         };
         private static readonly char[] PickupInfoLineBreakCharacters = new[] { '\n' };
+        private static dfAtlas _pickupInfoCurrencyAtlas;
 
         private const float PickupWikiTipReferenceScreenWidth = 1920f;
         private const float PickupWikiTipReferenceScreenHeight = 1080f;
@@ -38,7 +39,7 @@ namespace EtgGameplayDashboard
 
         private sealed class PickupInfoTextBlock
         {
-            public PickupInfoTextBlock(string sectionKey, string label, string text, int labelFontSize, int fontSize, float spacingBefore)
+            public PickupInfoTextBlock(string sectionKey, string label, string text, int labelFontSize, int fontSize, float spacingBefore, bool hasCasingsIcon = false)
             {
                 SectionKey = sectionKey ?? string.Empty;
                 Label = label ?? string.Empty;
@@ -46,6 +47,7 @@ namespace EtgGameplayDashboard
                 LabelFontSize = labelFontSize;
                 FontSize = fontSize;
                 SpacingBefore = spacingBefore;
+                HasCasingsIcon = hasCasingsIcon;
             }
 
             // SectionKey selects only the localized label and its theme color.
@@ -56,6 +58,7 @@ namespace EtgGameplayDashboard
             public int LabelFontSize { get; private set; }
             public int FontSize { get; private set; }
             public float SpacingBefore { get; private set; }
+            public bool HasCasingsIcon { get; private set; }
 
             public bool HasLabel { get { return !string.IsNullOrEmpty(Label); } }
         }
@@ -373,7 +376,23 @@ namespace EtgGameplayDashboard
                         continue;
                     }
 
-                    values.Add(BuildLabeledValue(GetPickupInfoLabel(stat.Key), GetPickupInfoDisplayValue(stat.Parts)));
+                    if (_nearbyPickupTipService != null && _nearbyPickupTipService.IsCurrentTipShopItem &&
+                        string.Equals(stat.Key, "sell", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        bool isChinese = string.Equals(GuiText.CurrentLanguageCode, "zh-CN", System.StringComparison.OrdinalIgnoreCase);
+                        blocks.Add(new PickupInfoTextBlock(
+                            string.Empty,
+                            string.Empty,
+                            GetPickupInfoLabel(stat.Key) + " " + _nearbyPickupTipService.CurrentShopPrice.ToString(System.Globalization.CultureInfo.InvariantCulture) + (isChinese ? "（当前价格）" : " (current price)"),
+                            0,
+                            PickupWikiTipBodyFontSize,
+                            blocks.Count > 0 ? 16f : 0f,
+                            true));
+                    }
+                    else
+                    {
+                        values.Add(BuildLabeledValue(GetPickupInfoLabel(stat.Key), GetPickupInfoDisplayValue(stat.Parts)));
+                    }
                 }
 
                 string statText = string.Join(" | ", values.ToArray());
@@ -427,7 +446,8 @@ namespace EtgGameplayDashboard
                     false,
                     FontStyle.Normal);
                 string renderedText = WrapPickupInfoText(block.Text, textStyle, layoutWidth);
-                float textHeight = textStyle.CalcHeight(new GUIContent(renderedText), layoutWidth);
+                float textWidth = Mathf.Max(1f, layoutWidth - (block.HasCasingsIcon ? 30f : 0f));
+                float textHeight = textStyle.CalcHeight(new GUIContent(renderedText), textWidth);
                 height += textHeight;
                 layouts.Add(new PickupInfoTextBlockLayout(
                     block,
@@ -703,11 +723,48 @@ namespace EtgGameplayDashboard
                     top += blockLayout.LabelHeight + PickupWikiTipSectionLabelValueGap;
                 }
 
+                float iconOffset = 0f;
+                if (block.HasCasingsIcon)
+                {
+                    float textWidth = blockLayout.TextStyle.CalcSize(new GUIContent(blockLayout.RenderedText)).x;
+                    float iconX = Mathf.Min(localPosition.x + textWidth + 5f, localPosition.x + bodyLayout.Width - 24f);
+                    DrawPickupInfoCasingsIcon(new Rect(iconX, top, 24f, 24f));
+                }
                 GUI.Label(
-                    new Rect(localPosition.x, top, bodyLayout.Width, blockLayout.TextHeight),
+                    new Rect(localPosition.x + iconOffset, top, Mathf.Max(1f, bodyLayout.Width - iconOffset), blockLayout.TextHeight),
                     blockLayout.RenderedText,
                     blockLayout.TextStyle);
                 top += blockLayout.TextHeight;
+            }
+        }
+
+        private static void DrawPickupInfoCasingsIcon(Rect rect)
+        {
+            if (_pickupInfoCurrencyAtlas == null)
+            {
+                dfAtlas[] atlases = Resources.FindObjectsOfTypeAll<dfAtlas>();
+                for (int i = 0; atlases != null && i < atlases.Length; i++)
+                {
+                    dfAtlas atlas = atlases[i];
+                    if (atlas != null && atlas.Texture != null &&
+                        (atlas.Texture.name == "GameUIAtlas" || atlas.gameObject.name == "GameUIAtlas"))
+                    {
+                        _pickupInfoCurrencyAtlas = atlas;
+                        break;
+                    }
+                }
+            }
+
+            if (_pickupInfoCurrencyAtlas == null || _pickupInfoCurrencyAtlas.Texture == null)
+            {
+                return;
+            }
+
+            dfAtlas.ItemInfo icon = _pickupInfoCurrencyAtlas["ui_coin_idle_002"];
+            if (icon != null)
+            {
+                Rect region = icon.region;
+                GUI.DrawTextureWithTexCoords(rect, _pickupInfoCurrencyAtlas.Texture, Rect.MinMaxRect(region.xMin, region.yMin, region.xMax, region.yMax));
             }
         }
 

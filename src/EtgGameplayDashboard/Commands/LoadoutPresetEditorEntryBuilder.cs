@@ -28,6 +28,11 @@ namespace EtgGameplayDashboard
                     continue;
                 }
 
+                if (!rule.Enabled)
+                {
+                    continue;
+                }
+
                 if (string.Equals(rule.Mode, "specific", StringComparison.OrdinalIgnoreCase))
                 {
                     specificCount++;

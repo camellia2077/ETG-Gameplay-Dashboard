@@ -17,12 +17,14 @@ namespace EtgGameplayDashboard
                 return;
             }
 
-            float panelTop = Mathf.Max(8f, Mathf.Min(mainPanelRect.y, GetScaledScreenHeight() - TeleportPanelHeight - 8f));
+            float panelHeight = 94f + TeleportOptions.Length * 32f;
+            float panelBottom = Mathf.Min(mainPanelRect.yMax, GetScaledScreenHeight() - 8f);
+            float panelTop = Mathf.Max(8f, panelBottom - panelHeight);
             Rect panelRect = new Rect(
-                mainPanelRect.x - TeleportPanelWidth - ButtonGap,
+                mainPanelRect.x - TeleportPanelWidth - ButtonGap * 6f,
                 panelTop,
                 TeleportPanelWidth,
-                TeleportPanelHeight);
+                panelHeight);
             GUI.Box(ExpandPanelBorderRect(panelRect), GUIContent.none, _panelStyle);
 
             Rect closeButtonRect = new Rect(panelRect.x + panelRect.width - ButtonWidth - 14f, panelRect.y + 12f, ButtonWidth, 30f);
@@ -55,7 +57,8 @@ namespace EtgGameplayDashboard
         private void DrawTeleportOptionButton(Rect panelRect, ref float rowY, TeleportOption option, int optionIndex, ManualLogSource logger)
         {
             Rect buttonRect = new Rect(panelRect.x + 14f, rowY, panelRect.width - 28f, 28f);
-            GUIStyle buttonStyle = optionIndex == _teleportSelectedIndex
+            bool isCurrentFloor = IsCurrentTeleportFloor(option);
+            GUIStyle buttonStyle = isCurrentFloor
                 ? _commandContentFocusButtonStyle
                 : _commandContentButtonStyle;
             if (GUI.Button(buttonRect, GuiText.Get(option.LabelKey), buttonStyle))
@@ -65,6 +68,38 @@ namespace EtgGameplayDashboard
             }
 
             rowY += 32f;
+        }
+
+        private static bool IsCurrentTeleportFloor(TeleportOption option)
+        {
+            GameManager gameManager = GameManager.Instance;
+            if (option == null || (object)gameManager == null)
+            {
+                return false;
+            }
+
+            if (string.Equals(option.CommandToken, "foyer", StringComparison.OrdinalIgnoreCase))
+            {
+                return gameManager.IsFoyer;
+            }
+
+            if (gameManager.IsFoyer)
+            {
+                return false;
+            }
+
+            EtgFloorDefinition floorDefinition;
+            if (!EtgFloorSceneResolver.TryGetFloor(option.CommandToken, out floorDefinition))
+            {
+                return false;
+            }
+
+            string currentSceneName;
+            return RunSceneWatcher.TryGetCurrentSceneName(gameManager, out currentSceneName) &&
+                string.Equals(
+                    SceneNameNormalizer.Normalize(currentSceneName),
+                    floorDefinition.NormalizedSceneName,
+                    StringComparison.OrdinalIgnoreCase);
         }
 
         private void ExecuteTeleport(TeleportOption option, ManualLogSource logger)
@@ -139,6 +174,17 @@ namespace EtgGameplayDashboard
 
             try
             {
+                if (string.Equals(option.CommandToken, "foyer", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Allow reloading the foyer even when it is already the current floor.
+                    // Selecting the current floor must still execute the requested teleport.
+                    gameManager.ReturnToFoyer();
+                    return new GrantCommandExecutionResult(
+                        true,
+                        GuiText.Get("result.teleport.success", GuiText.Get(option.LabelKey)),
+                        GuiText.GetEnglish("result.teleport.success", GuiText.GetEnglish(option.LabelKey)));
+                }
+
                 EtgFloorDefinition floorDefinition = ResolveTeleportFloorDefinition(gameManager, option, logger);
                 if (floorDefinition == null)
                 {

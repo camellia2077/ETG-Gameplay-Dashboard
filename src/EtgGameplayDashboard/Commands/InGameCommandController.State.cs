@@ -68,6 +68,7 @@ namespace EtgGameplayDashboard
             Enemies,
             Rewind,
             Boss,
+            Shop,
         }
 
         private enum RoomEnemyRefreshMethod
@@ -131,7 +132,6 @@ namespace EtgGameplayDashboard
         private const float PlayerStatsPanelWidth = 160f;
         private const float PlayerStatsPanelHeight = 330f;
         private const float TeleportPanelWidth = 286f;
-        private const float TeleportPanelHeight = 410f;
         private const float PlayerStatsRowHeight = 23f;
         private const float PlayerStatsRowGap = 3f;
         private const float PickupBrowserPanelHeight = 496f;
@@ -225,6 +225,7 @@ namespace EtgGameplayDashboard
         private static readonly LoadoutRuleEditorEntry[] EmptyLoadoutPickupEditorEntries = new LoadoutRuleEditorEntry[0];
         private static readonly TeleportOption[] TeleportOptions =
         {
+            new TeleportOption("foyer", "label.teleport.floor.foyer", "load_level foyer"),
             new TeleportOption("keep", "label.teleport.floor.keep", "load_level keep"),
             new TeleportOption("oubliette", "label.teleport.floor.oubliette", "load_level oubliette"),
             new TeleportOption("proper", "label.teleport.floor.proper", "load_level proper"),
@@ -327,6 +328,8 @@ namespace EtgGameplayDashboard
         private readonly ProjectileModifierService _projectileModifierService;
         private readonly AmmoModeToggleService _ammoModeToggleService;
         private readonly LoadoutRuleEditorService _loadoutRuleEditorService;
+        private readonly StartItemPresetGrantService _startItemPresetGrantService;
+        private CharacterSwitchTarget _loadoutGrantTarget = CharacterSwitchTarget.PrimaryPlayer;
         private readonly LoadoutEditorDataCoordinator _loadoutEditorDataCoordinator;
         private readonly MapFeatureRuntimeCoordinator _mapFeatureRuntimeCoordinator;
         private readonly CommandPanelLifecycleCoordinator _commandPanelLifecycleCoordinator;

@@ -114,6 +114,11 @@ namespace EtgGameplayDashboard
             _activeItemNoCooldownToggleService = activeItemNoCooldownToggleService;
             _ammonomiconFastOpenToggleService = ammonomiconFastOpenToggleService;
             _loadoutRuleEditorService = loadoutRuleEditorService;
+            _startItemPresetGrantService = new StartItemPresetGrantService(
+                _commandService,
+                _playerDebugCommandService,
+                _loadoutRuleEditorService,
+                pickupCatalogProvider);
             _loadoutEditorDataCoordinator = new LoadoutEditorDataCoordinator(_loadoutRuleEditorService);
             _loadoutPresetRandomService = loadoutPresetRandomService;
             _pickupCatalogProvider = pickupCatalogProvider;

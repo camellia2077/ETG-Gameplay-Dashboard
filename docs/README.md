@@ -19,6 +19,12 @@ If you are new to the project:
 
 ## Read By Goal
 
+I am playing the game:
+
+- [Player User Guide](./user-guide/README.md)
+- [Basic Controls](./user-guide/controls.md)
+- [Feature Finder](./user-guide/features.md)
+
 I am new to the project:
 
 - [Start Here](./getting-started/start-here.md)
@@ -78,6 +84,8 @@ I am planning a maintainability refactoring:
 
 ## Structure
 
+- `user-guide/`
+  Player-facing controls and feature navigation
 - `getting-started/`
   Day-1 and development entry docs
 - `reference/`
@@ -95,6 +103,7 @@ I am planning a maintainability refactoring:
 
 ## Quick Links
 
+- [Player User Guide](./user-guide/README.md)
 - [Start Here](./getting-started/start-here.md)
 - [Development Setup](./getting-started/development-setup.md)
 - [Static Analysis Workflow](./reference/static-analysis-workflow.md)
